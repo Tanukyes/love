@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Прости меня</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --cream: #faf7f2;
+      --warm: #f0ebe0;
+      --rose: #c9847a;
+      --rose-dark: #9c5f57;
+      --rose-light: #f2d4d0;
+      --ink: #2a1f1a;
+      --ink-soft: #5c4a43;
+      --ink-muted: #9c8c85;
+      --gold: #c8a96e;
+      --gold-light: #f0e4cc;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--rose);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 32px; height: 32px;
+      border: 1px solid var(--rose);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease-out, width 0.3s, height 0.3s, border-color 0.3s;
+      opacity: 0.6;
+    }
+    body:has(a:hover) .cursor-ring,
+    body:has(button:hover) .cursor-ring { width: 48px; height: 48px; border-color: var(--gold); }
+
+    /* Petals / particles */
+    .petal {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      font-size: 14px;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      0%   { opacity: 0; transform: translateY(-20px) rotate(0deg); }
+      10%  { opacity: 0.7; }
+      90%  { opacity: 0.5; }
+      100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+    }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 2rem;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 80%, rgba(201,132,122,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 80% 20%, rgba(200,169,110,0.08) 0%, transparent 60%),
+        var(--cream);
+    }
+
+    .decoration-line {
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 1px;
+      height: 0;
+      background: linear-gradient(to bottom, transparent, var(--rose-light), transparent);
+      animation: grow-line 2s ease forwards 0.5s;
+    }
+    @keyframes grow-line { to { height: 100%; } }
+
+    .corner-ornament {
+      position: absolute;
+      width: 60px; height: 60px;
+      opacity: 0.3;
+    }
+    .corner-ornament.tl { top: 24px; left: 24px; border-top: 1px solid var(--rose); border-left: 1px solid var(--rose); }
+    .corner-ornament.tr { top: 24px; right: 24px; border-top: 1px solid var(--rose); border-right: 1px solid var(--rose); }
+    .corner-ornament.bl { bottom: 24px; left: 24px; border-bottom: 1px solid var(--rose); border-left: 1px solid var(--rose); }
+    .corner-ornament.br { bottom: 24px; right: 24px; border-bottom: 1px solid var(--rose); border-right: 1px solid var(--rose); }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      max-width: 680px;
+    }
+
+    .eyebrow {
+      font-family: 'Jost', sans-serif;
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--rose);
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fade-up 1s ease forwards 0.8s;
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(52px, 10vw, 96px);
+      font-weight: 300;
+      line-height: 1;
+      color: var(--ink);
+      opacity: 0;
+      animation: fade-up 1s ease forwards 1s;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--rose);
+    }
+
+    .hero-divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      justify-content: center;
+      margin: 2rem 0;
+      opacity: 0;
+      animation: fade-up 1s ease forwards 1.3s;
+    }
+    .hero-divider::before,
+    .hero-divider::after {
+      content: '';
+      flex: 1;
+      max-width: 80px;
+      height: 1px;
+      background: var(--rose-light);
+    }
+    .hero-divider-icon {
+      font-size: 18px;
+      color: var(--rose);
+    }
+
+    .hero-subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(18px, 3vw, 24px);
+      font-weight: 300;
+      font-style: italic;
+      color: var(--ink-soft);
+      line-height: 1.7;
+      opacity: 0;
+      animation: fade-up 1s ease forwards 1.5s;
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      animation: fade-up 1s ease forwards 2.2s;
+      cursor: pointer;
+    }
+    .scroll-hint span {
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .scroll-hint-line {
+      width: 1px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--rose), transparent);
+      animation: scroll-pulse 2s ease-in-out infinite 2.5s;
+    }
+    @keyframes scroll-pulse {
+      0%, 100% { opacity: 0.4; transform: scaleY(1); }
+      50% { opacity: 1; transform: scaleY(1.2); }
+    }
+
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTIONS ── */
+    section { padding: 100px 2rem; position: relative; }
+
+    .section-inner {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--rose);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      max-width: 40px;
+      height: 1px;
+      background: var(--rose-light);
+    }
+
+    /* ── LETTER SECTION ── */
+    #letter { background: var(--cream); }
+
+    .letter-card {
+      background: #fff;
+      border: 1px solid var(--rose-light);
+      border-radius: 2px;
+      padding: 3rem 3.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .letter-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 4px; height: 100%;
+      background: linear-gradient(to bottom, var(--rose-light), var(--gold-light));
+    }
+    .letter-card::after {
+      content: '"';
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 200px;
+      position: absolute;
+      top: -40px; right: 20px;
+      color: var(--rose-light);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .letter-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      font-weight: 300;
+      line-height: 1.9;
+      color: var(--ink-soft);
+      position: relative;
+      z-index: 1;
+    }
+
+    .letter-text p + p { margin-top: 1.4em; }
+
+    .letter-text strong {
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    .letter-signature {
+      margin-top: 2.5rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-style: italic;
+      color: var(--rose-dark);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── REASONS SECTION ── */
+    #reasons { background: var(--warm); }
+
+    .reasons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .reason-card {
+      background: var(--cream);
+      border: 1px solid transparent;
+      padding: 2rem;
+      border-radius: 2px;
+      position: relative;
+      transition: border-color 0.3s, transform 0.3s;
+      overflow: hidden;
+      cursor: default;
+    }
+    .reason-card:hover {
+      border-color: var(--rose-light);
+      transform: translateY(-4px);
+    }
+    .reason-card-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 64px;
+      font-weight: 300;
+      color: var(--rose-light);
+      line-height: 1;
+      position: absolute;
+      top: 12px; right: 20px;
+    }
+    .reason-card-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--rose-dark);
+      margin-bottom: 0.8rem;
+      position: relative;
+    }
+    .reason-card-body {
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--ink-soft);
+    }
+
+    /* ── PROMISE SECTION ── */
+    #promise { background: var(--cream); }
+
+    .promise-timeline {
+      margin-top: 3rem;
+      position: relative;
+    }
+    .promise-timeline::before {
+      content: '';
+      position: absolute;
+      left: 15px; top: 0; bottom: 0;
+      width: 1px;
+      background: linear-gradient(to bottom, var(--rose-light), transparent);
+    }
+
+    .promise-item {
+      display: flex;
+      gap: 2.5rem;
+      margin-bottom: 3rem;
+      padding-left: 0;
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .promise-item.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .promise-dot {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      border: 1px solid var(--rose);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--cream);
+      position: relative;
+      z-index: 1;
+    }
+    .promise-dot-inner {
+      width: 8px; height: 8px;
+      background: var(--rose);
+      border-radius: 50%;
+    }
+    .promise-body { padding-top: 4px; }
+    .promise-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      color: var(--ink);
+      margin-bottom: 0.4rem;
+    }
+    .promise-desc {
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--ink-soft);
+    }
+
+    /* ── INTERACTIVE ── */
+    #interactive { background: var(--warm); }
+
+    .petals-stage {
+      text-align: center;
+      padding: 3rem 0;
+    }
+
+    .big-question {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 300;
+      color: var(--ink);
+      line-height: 1.3;
+      margin-bottom: 0.5rem;
+    }
+    .big-question em { font-style: italic; color: var(--rose); }
+
+    .question-sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 3rem;
+    }
+
+    .petal-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: 1px solid var(--rose);
+      color: var(--rose-dark);
+      font-family: 'Jost', sans-serif;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 14px 32px;
+      border-radius: 0;
+      cursor: none;
+      transition: background 0.3s, color 0.3s, transform 0.2s;
+      margin: 0.5rem;
+    }
+    .petal-btn:hover {
+      background: var(--rose);
+      color: #fff;
+      transform: translateY(-2px);
+    }
+    .petal-btn:active { transform: scale(0.97); }
+
+    .response-area {
+      min-height: 80px;
+      margin-top: 2rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      font-style: italic;
+      color: var(--rose-dark);
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .response-area.visible { opacity: 1; }
+
+    /* ── FINAL ── */
+    #final {
+      background: var(--cream);
+      text-align: center;
+      padding: 120px 2rem;
+    }
+
+    .final-rose {
+      font-size: 48px;
+      display: block;
+      animation: rose-bloom 1s ease-out;
+      margin-bottom: 2rem;
+    }
+    @keyframes rose-bloom {
+      from { transform: scale(0) rotate(-180deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0deg);   opacity: 1; }
+    }
+
+    .final-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(36px, 7vw, 64px);
+      font-weight: 300;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+    }
+    .final-title em { font-style: italic; color: var(--rose); }
+
+    .final-text {
+      font-size: 15px;
+      line-height: 1.9;
+      color: var(--ink-soft);
+      max-width: 480px;
+      margin: 0 auto 3rem;
+    }
+
+    .heart-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px;
+      color: var(--ink-muted);
+      border: 1px solid var(--rose-light);
+      padding: 14px 28px;
+      cursor: none;
+      transition: border-color 0.3s;
+      background: none;
+      border-radius: 0;
+    }
+    .heart-counter:hover { border-color: var(--rose); }
+    .heart-count { color: var(--rose); font-size: 24px; transition: transform 0.15s; }
+    .heart-counter:hover .heart-count { transform: scale(1.2); }
+
+    /* ── FADE IN SECTIONS ── */
+    .fade-section {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .fade-section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── FLOATING ORNAMENT ── */
+    .floating-text {
+      position: fixed;
+      right: 2rem; top: 50%;
+      transform: translateY(-50%) rotate(90deg);
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      opacity: 0.3;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    @media (max-width: 600px) {
+      .letter-card { padding: 2rem 1.5rem; }
+      .letter-card::after { font-size: 120px; }
+      section { padding: 60px 1.5rem; }
+      .floating-text { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+  <div class="floating-text">с любовью и честностью</div>
+
+  <!-- ── HERO ── -->
+  <section id="hero">
+    <div class="hero-bg"></div>
+    <div class="corner-ornament tl"></div>
+    <div class="corner-ornament tr"></div>
+    <div class="corner-ornament bl"></div>
+    <div class="corner-ornament br"></div>
+    <div class="decoration-line"></div>
+
+    <div class="hero-content">
+      <p class="eyebrow">Письмо от сердца</p>
+      <h1 class="hero-title">Прости<br><em>меня</em></h1>
+      <div class="hero-divider">
+        <span class="hero-divider-icon">✦</span>
+      </div>
+      <p class="hero-subtitle">
+        Ты заслуживала поддержки —<br>а получала мой груз.
+      </p>
+    </div>
+
+    <div class="scroll-hint" onclick="document.getElementById('letter').scrollIntoView({behavior:'smooth'})">
+      <span>читать</span>
+      <div class="scroll-hint-line"></div>
+    </div>
+  </section>
+
+  <!-- ── LETTER ── -->
+  <section id="letter">
+    <div class="section-inner fade-section">
+      <div class="section-label">Моё письмо тебе</div>
+      <div class="letter-card">
+        <div class="letter-text">
+          <p>Я хочу сказать тебе прямо и честно: <strong>мне очень жаль</strong>. Не потому что так принято говорить, а потому что я вижу, как сильно я облажался перед тобой.</p>
+          <p>Я превратил наше общение в сеанс жалоб. Снова и снова рассказывал тебе о маме, об учёбе, о работе — сваливал это всё на тебя, как будто ты обязана была это нести. А ты несла. Переживала, думала, старалась найти слова, помочь, вразумить. Ты вкладывалась.</p>
+          <p>И вместо того, чтобы это ценить — я продолжал. <strong>Это было нечестно с моей стороны.</strong> Ты не терапевт, не мусорное ведро для чужих тревог. Ты человек, у которого тоже есть своя жизнь и свои силы, которые не бесконечны.</p>
+          <p>Твоя реакция — правильная. Ты имеешь полное право не хотеть в этом участвовать. И я не прошу тебя снова взваливать на себя мои проблемы. Я прошу тебя только об одном — <strong>знать, что я все понял.</strong></p>
+          <p>Я работаю над этим. Где-то буду разбираться со своими проблемами сам и уж точно не буду больше игнорировать твои советы и заботу. Ты заслуживаешь лёгкого, настоящего, взаимного — а не тяжёлого одностороннего.</p>
+        </div>
+        <div class="letter-signature">— С искренним сожалением и уважением к тебе ♡</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── REASONS ── -->
+  <section id="reasons">
+    <div class="section-inner fade-section">
+      <div class="section-label">Что я понял</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:clamp(28px,5vw,42px);font-weight:300;line-height:1.3;margin-bottom:0.5rem;">
+        Три вещи, которые были <em style="font-style:italic;color:var(--rose)">неправильными</em>
+      </h2>
+      <p style="font-size:14px;color:var(--ink-muted);margin-bottom:0;">Я называю их вслух, потому что понимать — это первый шаг.</p>
+      <div class="reasons-grid">
+        <div class="reason-card">
+          <span class="reason-card-num">01</span>
+          <div class="reason-card-title">Я перекладывал</div>
+          <div class="reason-card-body">Свои конфликты с мамой, усталость от учёбы, тревогу о работе — всё это я нёс к тебе вместо того, чтобы разбираться самому или прислушиваться к тебе, ведь ты совершенно права во всем.</div>
+        </div>
+        <div class="reason-card">
+          <span class="reason-card-num">02</span>
+          <div class="reason-card-title">Я не слышал сигналов</div>
+          <div class="reason-card-body">Ты переживала, тратила силы, пыталась помочь. Я видел это — и продолжал. Это неуважение к твоим границам, даже если я не думал об этом осознанно.</div>
+        </div>
+        <div class="reason-card">
+          <span class="reason-card-num">03</span>
+          <div class="reason-card-title">Я брал, не отдавая</div>
+          <div class="reason-card-body">Общение должно быть взаимным. Ты давала поддержку — я поглощал её и возвращался за новой порцией.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PROMISES ── -->
+  <section id="promise">
+    <div class="section-inner fade-section">
+      <div class="section-label">Что я обещаю</div>
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:clamp(28px,5vw,42px);font-weight:300;line-height:1.3;margin-bottom:3rem;">
+        Не слова — <em style="font-style:italic;color:var(--rose)">действия</em>
+      </h2>
+      <div class="promise-timeline">
+        <div class="promise-item">
+          <div class="promise-dot"><div class="promise-dot-inner"></div></div>
+          <div class="promise-body">
+            <div class="promise-title">Слушать тебя и прислушиваться к советам</div>
+            <div class="promise-desc">Есть одна простая истина: ЖЕНА ВСЕГДА ПРАВА</div>
+          </div>
+        </div>
+        <div class="promise-item">
+          <div class="promise-dot"><div class="promise-dot-inner"></div></div>
+          <div class="promise-body">
+            <div class="promise-title">Уважать твои границы</div>
+            <div class="promise-desc">Если ты не хочешь участвовать — это твоё право, и я буду его уважать, а не обижаться и не давить. "Не хочу в этом участвовать" — это нормально.</div>
+          </div>
+        </div>
+        <div class="promise-item">
+          <div class="promise-dot"><div class="promise-dot-inner"></div></div>
+          <div class="promise-body">
+            <div class="promise-title">Быть рядом — не поверх тебя</div>
+            <div class="promise-desc">Хочу замечать, как ты, а не только рассказывать, как я. Интересоваться тобой. Давать тебе пространство быть живым человеком, а не сопровождением моих проблем.</div>
+          </div>
+        </div>
+        <div class="promise-item">
+          <div class="promise-dot"><div class="promise-dot-inner"></div></div>
+          <div class="promise-body">
+            <div class="promise-title">Дать тебе время</div>
+            <div class="promise-desc">Не тороплю. Не давлю. Не жду немедленного прощения. Ты можешь злиться, молчать, думать — столько, сколько нужно. Это твоё право.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── INTERACTIVE ── -->
+  <section id="interactive">
+    <div class="section-inner fade-section">
+      <div class="petals-stage">
+        <div class="section-label" style="justify-content:center;text-align:center;">твой выбор</div>
+        <h2 class="big-question">Я хочу знать,<br>что ты <em>чувствуешь</em></h2>
+        <p class="question-sub">нажми на то, что ближе к тебе сейчас</p>
+        <div>
+          <button class="petal-btn" onclick="respond('angry')">😶 Мне всё ещё обидно</button>
+          <button class="petal-btn" onclick="respond('thinking')">💭 Мне нужно время подумать</button>
+          <button class="petal-btn" onclick="respond('okay')">🌿 Я слышу тебя</button>
+          <button class="petal-btn" onclick="respond('forgive')">🌸 Хорошо. Я прощаю</button>
+        </div>
+        <div class="response-area" id="responseArea"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FINAL ── -->
+  <section id="final">
+    <div class="fade-section">
+      <span class="final-rose" id="finalRose">🌹</span>
+      <h2 class="final-title">Ты важна<br>для <em>меня</em></h2>
+      <p class="final-text">
+        Что бы ты ни решила — прошу, знай: я благодарен за каждый раз, когда ты пыталась помочь. За терпение, которого я не заслужил. За то, что ты честно сказала мне "нет" — это честнее, чем молча продолжать.
+      </p>
+      <button class="heart-counter" onclick="addHeart()" id="heartBtn">
+        <span>отправить сердечко</span>
+        <span class="heart-count" id="heartCount">♡</span>
+      </button>
+    </div>
+  </section>
+
+  <script>
+    // Cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top  = e.clientY + 'px';
+      setTimeout(() => {
+        ring.style.left = e.clientX + 'px';
+        ring.style.top  = e.clientY + 'px';
+      }, 80);
+    });
+
+    // Scroll reveal
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          if (e.target.classList.contains('promise-item')) return;
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.fade-section').forEach(el => observer.observe(el));
+
+    const promiseObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          const items = document.querySelectorAll('.promise-item');
+          items.forEach((item, i) => {
+            setTimeout(() => item.classList.add('visible'), i * 150);
+          });
+          promiseObserver.disconnect();
+        }
+      });
+    }, { threshold: 0.1 });
+    const timeline = document.querySelector('.promise-timeline');
+    if (timeline) promiseObserver.observe(timeline);
+
+    // Petals
+    const petalEmojis = ['🌸', '🌺', '✿', '❀', '🌷', '✦', '·'];
+    function spawnPetal() {
+      const p = document.createElement('div');
+      p.className = 'petal';
+      p.textContent = petalEmojis[Math.floor(Math.random() * petalEmojis.length)];
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.top = '-20px';
+      const dur = 4 + Math.random() * 6;
+      p.style.animationDuration = dur + 's';
+      p.style.fontSize = (10 + Math.random() * 12) + 'px';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), dur * 1000);
+    }
+    setInterval(spawnPetal, 800);
+
+    // Burst petals on hero section
+    function burstPetals(count) {
+      for (let i = 0; i < count; i++) {
+        setTimeout(spawnPetal, i * 60);
+      }
+    }
+
+    // Response system
+    const responses = {
+      angry: {
+        text: "Это справедливо. Твоя обида — это ответ на реальные вещи. Я не прошу тебя её отпускать прямо сейчас.",
+        petals: 3
+      },
+      thinking: {
+        text: "Конечно. Думай столько, сколько нужно. Я никуда не тороплюсь и никуда не давлю.",
+        petals: 6
+      },
+      okay: {
+        text: "Спасибо. Это уже много для меня — что ты слышишь.",
+        petals: 10
+      },
+      forgive: {
+        text: "Я не заслужил этого так легко — но я очень благодарен. Постараюсь быть лучше.",
+        petals: 20
+      }
+    };
+
+    function respond(key) {
+      const r = responses[key];
+      const area = document.getElementById('responseArea');
+      area.classList.remove('visible');
+      setTimeout(() => {
+        area.textContent = r.text;
+        area.classList.add('visible');
+        burstPetals(r.petals);
+      }, 300);
+    }
+
+    // Heart counter
+    let hearts = 0;
+    const symbols = ['♡', '♥', '❤', '💗', '💖', '💝'];
+    function addHeart() {
+      hearts++;
+      const el = document.getElementById('heartCount');
+      el.textContent = hearts === 1 ? '♥' : hearts <= 3 ? '❤' : hearts <= 7 ? '💗' : '💖';
+      el.style.transform = 'scale(1.5)';
+      setTimeout(() => el.style.transform = 'scale(1)', 200);
+      burstPetals(5);
+    }
+
+    // Rose bloom on scroll into view
+    const finalRose = document.getElementById('finalRose');
+    const finalObs = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) {
+        finalRose.style.animation = 'none';
+        void finalRose.offsetWidth;
+        finalRose.style.animation = 'rose-bloom 1s ease-out';
+        finalObs.disconnect();
+      }
+    });
+    finalObs.observe(finalRose);
+  </script>
+</body>
+</html>
